@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>馬券推薦ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --dark-green: #1a4a2e;
+  --mid-green: #2d6b45;
+  --light-green: #7db89a;
+  --pale-green: #e8f3ed;
+  --accent-green: #3d8b5e;
+  --white: #ffffff;
+  --off-white: #f7faf8;
+  --gray-100: #f0f4f2;
+  --gray-200: #d8e0db;
+  --gray-300: #b0bcb5;
+  --gray-500: #6b7d73;
+  --gray-700: #3a4a42;
+  --gray-900: #1a2420;
+  --red: #c0392b;
+  --gold: #d4a017;
+  --shadow-sm: 0 1px 3px rgba(26,74,46,0.08);
+  --shadow-md: 0 4px 16px rgba(26,74,46,0.10);
+  --shadow-lg: 0 8px 32px rgba(26,74,46,0.14);
+  --shadow-xl: 0 16px 48px rgba(26,74,46,0.16);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+  background: var(--off-white);
+  color: var(--gray-900);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Background decoration */
+body::before {
+  content: '';
+  position: fixed;
+  top: -30%;
+  right: -20%;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(circle, rgba(125,184,154,0.12) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -20%;
+  left: -15%;
+  width: 50vw;
+  height: 50vw;
+  background: radial-gradient(circle, rgba(26,74,46,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 40px 0 32px;
+  animation: fadeSlideIn 0.6s ease-out;
+}
+
+.header-icon {
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, var(--dark-green), var(--mid-green));
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.header h1 {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--dark-green);
+  letter-spacing: -0.5px;
+}
+
+.header p {
+  font-size: 14px;
+  color: var(--gray-500);
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+/* Card */
+.card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 28px 24px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(26,74,46,0.06);
+  animation: fadeSlideIn 0.5s ease-out both;
+  transition: box-shadow var(--transition);
+}
+
+.card:hover { box-shadow: var(--shadow-lg); }
+
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dark-green);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title .badge {
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--pale-green);
+  color: var(--mid-green);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* Horse entry rows */
+.horse-list { display: flex; flex-direction: column; gap: 10px; }
+
+.horse-row {
+  display: grid;
+  grid-template-columns: 78px 72px 1fr 40px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+  animation: fadeSlideIn 0.3s ease-out both;
+}
+
+.horse-row:hover { background: var(--pale-green); }
+
+.horse-row .row-num {
+  display: none;
+}
+
+/* Form Elements */
+select, input[type="number"], input[type="text"] {
+  font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  background: var(--white);
+  color: var(--gray-900);
+  transition: all var(--transition);
+  width: 100%;
+  outline: none;
+}
+
+select:focus, input:focus {
+  border-color: var(--light-green);
+  box-shadow: 0 0 0 3px rgba(125,184,154,0.2);
+}
+
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7d73' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+  cursor: pointer;
+}
+
+input[type="number"] { font-variant-numeric: tabular-nums; }
+
+input::placeholder { color: var(--gray-300); }
+
+/* Mark-specific colors */
+.mark-honmei { color: #c0392b; font-weight: 700; }
+.mark-taikou { color: #2980b9; font-weight: 600; }
+.mark-tanana { color: #d4a017; font-weight: 600; }
+.mark-renka { color: var(--gray-500); font-weight: 500; }
+
+/* Buttons */
+.btn {
+  font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-delete {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  color: var(--gray-300);
+  font-size: 18px;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.btn-delete:hover { background: rgba(192,57,43,0.1); color: var(--red); }
+
+.btn-add {
+  width: 100%;
+  padding: 12px;
+  background: var(--pale-green);
+  color: var(--mid-green);
+  border: 1.5px dashed var(--light-green);
+  border-radius: var(--radius-sm);
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.btn-add:hover { background: #d5ece2; border-color: var(--mid-green); }
+
+.btn-submit {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--dark-green), var(--mid-green));
+  color: var(--white);
+  font-size: 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  letter-spacing: 0.3px;
+}
+
+.btn-submit:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-1px);
+}
+
+.btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Budget input */
+.budget-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.budget-row input {
+  flex: 1;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 12px 16px;
+  text-align: right;
+}
+
+.budget-row .unit {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+/* Error */
+.error-msg {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-bottom: 16px;
+  animation: shake 0.4s ease-out;
+  display: none;
+}
+
+.error-msg.show { display: block; }
+
+/* Results */
+#results-section {
+  display: none;
+  animation: fadeSlideIn 0.5s ease-out both;
+}
+
+#results-section.show { display: block; }
+
+.result-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(26,74,46,0.06);
+  animation: fadeSlideIn 0.4s ease-out both;
+}
+
+.result-card-header {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, var(--dark-green), var(--mid-green));
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.result-card-header .subtotal {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.result-card-body { padding: 16px 20px; }
+
+.bet-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 13px;
+}
+
+.bet-row:last-child { border-bottom: none; }
+
+.bet-target {
+  font-weight: 500;
+  color: var(--gray-700);
+  flex: 1;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.bet-amount {
+  font-weight: 600;
+  color: var(--dark-green);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* Skip note */
+.skip-note {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* Summary */
+.summary-card {
+  background: linear-gradient(135deg, var(--dark-green), #245a38);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  color: var(--white);
+  box-shadow: var(--shadow-xl);
+}
+
+.summary-title {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.8;
+  margin-bottom: 14px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.summary-row:last-of-type { border-bottom: none; }
+
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px solid rgba(255,255,255,0.3);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+
+/* Downgrade notice */
+.downgrade-notice {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+
+.downgrade-notice.show { display: block; }
+
+/* Animations */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .container { padding: 16px 12px 60px; }
+  .card { padding: 20px 16px; }
+  .header h1 { font-size: 24px; }
+  .horse-row {
+    grid-template-columns: 72px 60px 1fr 36px;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  select, input[type="number"], input[type="text"] {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .budget-row input { font-size: 18px; }
+  .result-card-header { padding: 14px 16px; font-size: 14px; }
+  .result-card-body { padding: 12px 16px; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="header-icon">🏇</div>
+    <h1>馬券推薦ツール</h1>
+    <p>印と予算から最適な馬券の組み合わせを提案</p>
+  </div>
+
+  <!-- Horse Input Card -->
+  <div class="card" style="animation-delay: 0.1s">
+    <div class="card-title">
+      🐴 出走馬の印設定
+      <span class="badge" id="horse-count">0頭</span>
+    </div>
+    <div class="horse-list" id="horse-list"></div>
+    <button class="btn btn-add" id="btn-add" onclick="addHorse()">＋ 馬を追加</button>
+  </div>
+
+  <!-- Budget Card -->
+  <div class="card" style="animation-delay: 0.2s">
+    <div class="card-title">💰 予算設定</div>
+    <div class="budget-row">
+      <input type="number" id="budget" min="100" step="100" placeholder="5000" />
+      <span class="unit">円</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- Submit -->
+  <div class="card" style="animation-delay: 0.3s; padding: 16px 24px;">
+    <button class="btn btn-submit" onclick="calculate()">馬券を推薦する</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section"></div>
+</div>
+
+<script>
+'use strict';
+
+const MARKS = ['◎', '○', '▲', '△'];
+const MARK_CLASSES = { '◎': 'mark-honmei', '○': 'mark-taikou', '▲': 'mark-tanana', '△': 'mark-renka' };
+let horseIdCounter = 0;
+
+function addHorse(preset) {
+  const list = document.getElementById('horse-list');
+  if (list.children.length >= 18) return;
+  const id = horseIdCounter++;
+  const row = document.createElement('div');
+  row.className = 'horse-row';
+  row.dataset.id = id;
+  row.style.animationDelay = '0s';
+  const defaultMark = preset ? preset.mark : '';
+  const defaultNum = preset ? preset.num : '';
+  const defaultName = preset ? preset.name : '';
+  row.innerHTML = `
+    <select class="h-mark" onchange="updateMarkStyle(this)">
+      <option value="">印</option>
+      ${MARKS.map(m => `<option value="${m}" ${m === defaultMark ? 'selected' : ''}>${m}</option>`).join('')}
+    </select>
+    <input type="number" class="h-num" min="1" max="18" placeholder="馬番" value="${defaultNum}" />
+    <input type="text" class="h-name" placeholder="馬名（任意）" value="${defaultName}" />
+    <button class="btn btn-delete" onclick="removeHorse(this)" title="削除">×</button>
+  `;
+  list.appendChild(row);
+  updateCount();
+  if (defaultMark) updateMarkStyle(row.querySelector('.h-mark'));
+}
+
+function removeHorse(btn) {
+  const row = btn.closest('.horse-row');
+  row.style.opacity = '0';
+  row.style.transform = 'translateX(20px)';
+  row.style.transition = '0.2s ease';
+  setTimeout(() => { row.remove(); updateCount(); }, 200);
+}
+
+function updateCount() {
+  const n = document.getElementById('horse-list').children.length;
+  document.getElementById('horse-count').textContent = n + '頭';
+  document.getElementById('btn-add').style.display = n >= 18 ? 'none' : '';
+}
+
+function updateMarkStyle(sel) {
+  sel.className = 'h-mark';
+  const cls = MARK_CLASSES[sel.value];
+  if (cls) sel.classList.add(cls);
+}
+
+// Initialize with 4 rows
+for (let i = 0; i < 4; i++) addHorse();
+
+// ===== CALCULATION =====
+function getHorses() {
+  const rows = document.querySelectorAll('.horse-row');
+  const horses = [];
+  for (const r of rows) {
+    const mark = r.querySelector('.h-mark').value;
+    const num = parseInt(r.querySelector('.h-num').value);
+    const name = r.querySelector('.h-name').value.trim();
+    if (mark && !isNaN(num)) horses.push({ mark, num, name });
+  }
+  return horses;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.classList.add('show');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function hideError() {
+  document.getElementById('error-msg').classList.remove('show');
+}
+
+function roundDown100(v) { return Math.floor(v / 100) * 100; }
+
+function combinations(arr, k) {
+  if (k === 0) return [[]];
+  if (arr.length < k) return [];
+  const [first, ...rest] = arr;
+  const withFirst = combinations(rest, k - 1).map(c => [first, ...c]);
+  const withoutFirst = combinations(rest, k);
+  return withFirst.concat(withoutFirst);
+}
+
+function permutations(arr, k) {
+  if (k === 0) return [[]];
+  const result = [];
+  for (let i = 0; i < arr.length; i++) {
+    const rest = arr.filter((_, j) => j !== i);
+    for (const p of permutations(rest, k - 1)) {
+      result.push([arr[i], ...p]);
+    }
+  }
+  return result;
+}
+
+function horseLabel(h) {
+  return h.name ? `${h.num} ${h.name}` : `${h.num}`;
+}
+
+// Generate a mark-group label from a set of horses, e.g. "◎○▲"
+function markGroup(horseArr) {
+  const order = ['◎', '○', '▲', '△'];
+  const marks = new Set(horseArr.map(x => x.mark));
+  return order.filter(m => marks.has(m)).join('');
+}
+
+// Build a dynamic formula string for the chosen method
+// For BOX: "◎○▲△" (all horses in pool)
+// For 3連複 フォーメーション: "◎－◎○▲△" (◎ fixed, others)
+// For 3連単 フォーメーション: "◎－◎○▲－◎○▲△" (1着－2着－3着)
+function buildFormula(type, method, params) {
+  if (type === '3連複') {
+    if (method === 'BOX') {
+      return markGroup(params.allPool);
+    } else {
+      // フォーメーション: ◎ is fixed + pick 2 from others
+      return '◎－' + markGroup(params.allPool);
+    }
+  }
+  if (type === '3連単') {
+    if (method === 'BOX') {
+      return markGroup(params.allPool);
+    } else {
+      // フォーメーション: 1着－2着－3着
+      return markGroup(params.first) + '－' + markGroup(params.second) + '－' + markGroup(params.third);
+    }
+  }
+  return '';
+}
+
+function buildSanrenpuku(h, others, horses, budgetSanrenpuku) {
+  // others = all non-◎ horses passed to this function
+  const allPool = [h, ...others];
+
+  // --- Pattern A: BOX --- C(allPool, 3) total combination
+  const combosA = combinations(allPool, 3);
+  const betsA = combosA.map(c => {
+    const sorted = c.map(x => x.num).sort((a, b) => a - b);
+    return { target: sorted.join('－'), label: sorted.map(n => { const f = horses.find(x => x.num === n); return horseLabel(f); }).join(' ＝ ') };
+  });
+  const methodA = 'BOX';
+
+  // --- Pattern B: フォーメーション --- ◎ must be included; pick 2 from others
+  const combosB = combinations(others, 2);
+  const betsB = combosB.map(c => {
+    const trio = [h, ...c];
+    const sorted = trio.map(x => x.num).sort((a, b) => a - b);
+    return { target: sorted.join('－'), label: sorted.map(n => { const f = horses.find(x => x.num === n); return horseLabel(f); }).join(' ＝ ') };
+  });
+  const methodB = 'フォーメーション';
+
+  const countA = betsA.length;
+  const countB = betsB.length;
+  const perBetA = countA > 0 ? roundDown100(budgetSanrenpuku / countA) : 0;
+  const perBetB = countB > 0 ? roundDown100(budgetSanrenpuku / countB) : 0;
+  const totalA = perBetA * countA;
+  const totalB = perBetB * countB;
+
+  // If counts are equal (e.g. only 3 horses total), no comparison needed
+  if (countA === countB) {
+    if (perBetA >= 100) {
+      const formula = buildFormula('3連複', methodA, { allPool });
+      return { type: '3連複', method: methodA, formula, bets: betsA.map(b => ({ ...b, amount: perBetA })), total: totalA };
+    }
+    return null;
+  }
+
+  // Select: fewer bets wins. If tied, フォーメーション(B) wins.
+  let chosenMethod, chosenBets, chosenPer, chosenTotal;
+  let altMethod, altCount, altPer, altTotal;
+
+  const bPreferred = (countB < countA) || (countB === countA);
+  if (bPreferred && perBetB >= 100) {
+    chosenMethod = methodB; chosenBets = betsB; chosenPer = perBetB; chosenTotal = totalB;
+    altMethod = methodA; altCount = countA; altPer = perBetA; altTotal = totalA;
+  } else if (perBetA >= 100) {
+    chosenMethod = methodA; chosenBets = betsA; chosenPer = perBetA; chosenTotal = totalA;
+    altMethod = methodB; altCount = countB; altPer = perBetB; altTotal = totalB;
+  } else if (perBetB >= 100) {
+    chosenMethod = methodB; chosenBets = betsB; chosenPer = perBetB; chosenTotal = totalB;
+    altMethod = methodA; altCount = countA; altPer = perBetA; altTotal = totalA;
+  } else {
+    return null;
+  }
+
+  const formula = buildFormula('3連複', chosenMethod, { allPool });
+  return {
+    type: '3連複',
+    method: chosenMethod,
+    formula,
+    bets: chosenBets.map(b => ({ ...b, amount: chosenPer })),
+    total: chosenTotal
+  };
+}
+
+function calculate() {
+  hideError();
+  const horses = getHorses();
+  const budgetInput = document.getElementById('budget').value;
+  const budget = parseInt(budgetInput);
+
+  // Validation
+  if (!horses.length) { showError('馬を追加して印を設定してください。'); return; }
+  const honmei = horses.filter(h => h.mark === '◎');
+  if (honmei.length === 0) { showError('◎（本命）を1頭設定してください。'); return; }
+  if (honmei.length > 1) { showError('◎（本命）は1頭のみ設定できます。'); return; }
+  if (!budgetInput || isNaN(budget) || budget < 100) { showError('予算は100円以上の整数で入力してください。'); return; }
+
+  const nums = horses.map(h => h.num);
+  const dupes = nums.filter((n, i) => nums.indexOf(n) !== i);
+  if (dupes.length) { showError(`馬番 ${[...new Set(dupes)].join(', ')} が重複しています。`); return; }
+
+  const h = honmei[0];
+  const taikou = horses.filter(x => x.mark === '○');
+  const tanana = horses.filter(x => x.mark === '▲');
+  const renka = horses.filter(x => x.mark === '△');
+  const oMaruSanka = [...taikou, ...tanana]; // ○▲
+  const allOthers = [...taikou, ...tanana, ...renka]; // ○▲△
+
+  let mode = budget >= 5000 ? 'full' : 'normal';
+  let downgraded = false;
+
+  // Check if we have enough marks for full mode trifecta
+  if (mode === 'full') {
+    // Need at least ◎ + 2 others for sanrentan
+    if (oMaruSanka.length < 2) {
+      mode = 'normal';
+      downgraded = true;
+    }
+  }
+
+  const results = [];
+  const skips = [];
+  let allocated = 0;
+
+  if (mode === 'normal') {
+    // 馬連 60%, 3連複 30%, other 10%
+    const budgetUmaren = roundDown100(budget * 0.6);
+    const budgetSanrenpuku = roundDown100(budget * 0.3);
+    const budgetOther = roundDown100(budget * 0.1);
+
+    // 馬連: ◎ axis flow to ○▲
+    if (oMaruSanka.length >= 1) {
+      const bets = oMaruSanka.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
+      const perBet = roundDown100(budgetUmaren / bets.length);
+      if (perBet >= 100) {
+        const total = perBet * bets.length;
+        results.push({ type: '馬連', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+        allocated += total;
+      } else {
+        skips.push('馬連：予算不足のためスキップ');
+      }
+    } else {
+      skips.push('馬連：◎以外に○または▲が必要です');
+    }
+
+    // 3連複: compare BOX vs ◎1頭軸流し
+    if (oMaruSanka.length >= 2) {
+      const sanrenpukuResult = buildSanrenpuku(h, oMaruSanka, horses, budgetSanrenpuku);
+      if (sanrenpukuResult) {
+        results.push(sanrenpukuResult);
+        allocated += sanrenpukuResult.total;
+      } else {
+        skips.push('3連複：買い目数が多く1点100円に満たないためスキップ');
+      }
+    } else {
+      skips.push('3連複：◎＋○▲で計3頭以上が必要です');
+    }
+
+    // Other: 複勝 on ◎
+    if (budgetOther >= 100) {
+      const fukusho = roundDown100(budgetOther);
+      if (fukusho >= 100) {
+        results.push({ type: '複勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount: fukusho }], total: fukusho });
+        allocated += fukusho;
+      }
+    }
+
+  } else {
+    // Full mode
+    // 3連単 50%
+    const budgetSanrentan = roundDown100(budget * 0.5);
+    // 馬連+馬単+ワイド 30% (each 10%)
+    const budgetUmaren = roundDown100(budget * 0.1);
+    const budgetUmatan = roundDown100(budget * 0.1);
+    const budgetWide = roundDown100(budget * 0.1);
+    // 3連複 20%
+    const budgetSanrenpuku = roundDown100(budget * 0.2);
+
+    // === 3連単 ===
+    if (oMaruSanka.length >= 2) {
+      const allPool = [h, ...allOthers]; // ◎○▲△
+
+      // --- Pattern A: BOX --- P(allPool, 3) all permutations
+      const permsA = permutations(allPool, 3);
+      const betsA = permsA.map(p => ({ target: p.map(x => x.num).join('→'), label: p.map(x => horseLabel(x)).join(' → ') }));
+      const methodA = 'BOX';
+
+      // --- Pattern B: フォーメーション --- 1着:◎  2着:◎○▲  3着:◎○▲△
+      const first = [h];
+      const second = [h, ...oMaruSanka];
+      const third = [h, ...allOthers];
+      const formBets = [];
+      const seen = new Set();
+      for (const f of first) {
+        for (const s of second) {
+          for (const t of third) {
+            if (f.num !== s.num && f.num !== t.num && s.num !== t.num) {
+              const key = `${f.num}→${s.num}→${t.num}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                formBets.push({ target: key, label: `${horseLabel(f)} → ${horseLabel(s)} → ${horseLabel(t)}` });
+              }
+            }
+          }
+        }
+      }
+      const methodB = 'フォーメーション';
+
+      const countA = betsA.length;
+      const countB = formBets.length;
+      const perBetA = countA > 0 ? roundDown100(budgetSanrentan / countA) : 0;
+      const perBetB = countB > 0 ? roundDown100(budgetSanrentan / countB) : 0;
+      const totalA = perBetA * countA;
+      const totalB = perBetB * countB;
+
+      // Select: fewer bets wins. If tied, フォーメーション(B) wins.
+      let chosenMethod, chosenBets, chosenPer, chosenTotal;
+      let altMethod, altCount, altPer, altTotal;
+
+      const bPreferred = (countB < countA) || (countB === countA);
+      if (bPreferred && perBetB >= 100) {
+        chosenMethod = methodB; chosenBets = formBets; chosenPer = perBetB; chosenTotal = totalB;
+        altMethod = methodA; altCount = countA; altPer = perBetA; altTotal = totalA;
+      } else if (perBetA >= 100) {
+        chosenMethod = methodA; chosenBets = betsA; chosenPer = perBetA; chosenTotal = totalA;
+        altMethod = methodB; altCount = countB; altPer = perBetB; altTotal = totalB;
+      } else if (perBetB >= 100) {
+        chosenMethod = methodB; chosenBets = formBets; chosenPer = perBetB; chosenTotal = totalB;
+        altMethod = methodA; altCount = countA; altPer = perBetA; altTotal = totalA;
+      } else {
+        skips.push('3連単：買い目数が多く1点100円に満たないためスキップ');
+      }
+
+      if (chosenMethod) {
+        const formula = buildFormula('3連単', chosenMethod, { allPool, first, second, third });
+        results.push({
+          type: '3連単',
+          method: chosenMethod,
+          formula,
+          bets: chosenBets.map(b => ({ ...b, amount: chosenPer })),
+          total: chosenTotal
+        });
+        allocated += chosenTotal;
+      }
+    }
+
+    // 馬連
+    if (oMaruSanka.length >= 1) {
+      const bets = oMaruSanka.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
+      const perBet = roundDown100(budgetUmaren / bets.length);
+      if (perBet >= 100) {
+        const total = perBet * bets.length;
+        results.push({ type: '馬連', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+        allocated += total;
+      } else {
+        skips.push('馬連：予算不足のためスキップ');
+      }
+    } else {
+      skips.push('馬連：◎以外に○または▲が必要です');
+    }
+
+    // 馬単: ◎1着固定 flow
+    if (oMaruSanka.length >= 1) {
+      const bets = oMaruSanka.map(t => ({ target: `${h.num}→${t.num}`, label: `${horseLabel(h)} → ${horseLabel(t)}` }));
+      const perBet = roundDown100(budgetUmatan / bets.length);
+      if (perBet >= 100) {
+        const total = perBet * bets.length;
+        results.push({ type: '馬単', method: '◎1着固定 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+        allocated += total;
+      } else {
+        skips.push('馬単：予算不足のためスキップ');
+      }
+    } else {
+      skips.push('馬単：◎以外に○または▲が必要です');
+    }
+
+    // ワイド: ◎ axis flow — include △
+    if (allOthers.length >= 1) {
+      const bets = allOthers.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
+      const perBet = roundDown100(budgetWide / bets.length);
+      if (perBet >= 100) {
+        const total = perBet * bets.length;
+        results.push({ type: 'ワイド', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+        allocated += total;
+      } else {
+        skips.push('ワイド：予算不足のためスキップ');
+      }
+    }
+
+    // 3連複: compare BOX vs ◎1頭軸流し — include △
+    if (allOthers.length >= 2) {
+      const sanrenpukuResult = buildSanrenpuku(h, allOthers, horses, budgetSanrenpuku);
+      if (sanrenpukuResult) {
+        results.push(sanrenpukuResult);
+        allocated += sanrenpukuResult.total;
+      } else {
+        skips.push('3連複：買い目数が多く1点100円に満たないためスキップ');
+      }
+    } else {
+      skips.push('3連複：◎＋○▲△で計3頭以上が必要です');
+    }
+  }
+
+  // === Remainder allocation: try to spend leftover on 馬連 / ワイド before 単勝 ===
+  let remaining = budget - allocated;
+
+  if (remaining >= 100) {
+    // Build candidate extra bets from ◎↔○, ◎↔▲ that aren't already in results
+    const existingUmaren = new Set();
+    const existingWide = new Set();
+    for (const r of results) {
+      if (r.type === '馬連') r.bets.forEach(b => existingUmaren.add(b.target));
+      if (r.type === 'ワイド') r.bets.forEach(b => existingWide.add(b.target));
+    }
+
+    // Candidate pairs: ◎↔○ first, then ◎↔▲ (priority order)
+    const candidatePairs = [...taikou, ...tanana];
+
+    // Try adding 馬連 bets
+    for (const t of candidatePairs) {
+      if (remaining < 100) break;
+      const target = `${h.num}－${t.num}`;
+      if (!existingUmaren.has(target)) {
+        const amount = 100;
+        const existing = results.find(r => r.type === '馬連（追加）');
+        if (existing) {
+          existing.bets.push({ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount });
+          existing.total += amount;
+        } else {
+          results.push({ type: '馬連（追加）', method: '◎軸', bets: [{ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount }], total: amount });
+        }
+        allocated += amount;
+        remaining -= amount;
+      }
+    }
+
+    // Try adding ワイド bets
+    for (const t of candidatePairs) {
+      if (remaining < 100) break;
+      const target = `${h.num}－${t.num}`;
+      if (!existingWide.has(target)) {
+        const amount = 100;
+        const existing = results.find(r => r.type === 'ワイド（追加）');
+        if (existing) {
+          existing.bets.push({ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount });
+          existing.total += amount;
+        } else {
+          results.push({ type: 'ワイド（追加）', method: '◎軸', bets: [{ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount }], total: amount });
+        }
+        allocated += amount;
+        remaining -= amount;
+      }
+    }
+  }
+
+  // Final remainder: 単勝 on ◎ (max 400)
+  remaining = budget - allocated;
+  if (remaining >= 100) {
+    const tansho = Math.min(roundDown100(remaining), 400);
+    if (tansho >= 100) {
+      results.push({ type: '単勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount: tansho }], total: tansho });
+      allocated += tansho;
+    }
+  }
+
+  renderResults(results, skips, budget, allocated, mode, downgraded);
+}
+
+function renderResults(results, skips, budget, allocated, mode, downgraded) {
+  const section = document.getElementById('results-section');
+  let html = '';
+
+  // Downgrade notice
+  if (downgraded) {
+    html += `<div class="downgrade-notice show">⚠ 予算は5000円以上ですが、3連単に必要な○▲の頭数が不足しているため、通常モードに降格しました。○▲を2頭以上設定してください。</div>`;
+  }
+
+  // Spacer before results
+  html += `<div style="height:20px"></div>`;
+
+  // Skip notes
+  for (const s of skips) {
+    html += `<div class="skip-note">⚠ ${s}</div>`;
+  }
+
+  // Result cards
+  results.forEach((r, idx) => {
+    html += `<div class="result-card" style="animation-delay:${idx * 0.08}s">`;
+    html += `<div class="result-card-header">
+      <span>${r.type}｜${r.method}${r.formula ? '（' + r.formula + '）' : ''}</span>
+      <span class="subtotal">${r.bets.length}点 ／ 計${r.total.toLocaleString()}円</span>
+    </div>`;
+    html += `<div class="result-card-body">`;
+
+    for (const b of r.bets) {
+      html += `<div class="bet-row">
+        <span class="bet-target">${b.label}</span>
+        <span class="bet-amount">${b.amount.toLocaleString()}円</span>
+      </div>`;
+    }
+    html += `</div></div>`;
+  });
+
+  // Summary
+  html += `<div class="summary-card" style="animation: fadeSlideIn 0.5s ease-out both; animation-delay: ${results.length * 0.08 + 0.1}s">`;
+  html += `<div class="summary-title">購入内訳</div>`;
+  for (const r of results) {
+    html += `<div class="summary-row"><span>${r.type}</span><span>${r.total.toLocaleString()}円</span></div>`;
+  }
+  html += `<div class="summary-total"><span>合計</span><span>${allocated.toLocaleString()}円</span></div>`;
+  if (budget - allocated > 0) {
+    html += `<div class="summary-row" style="opacity:0.6;margin-top:8px;font-size:13px;border:none"><span>未使用</span><span>${(budget - allocated).toLocaleString()}円</span></div>`;
+  }
+  html += `</div>`;
+
+  section.innerHTML = html;
+  section.classList.add('show');
+  section.style.display = 'block';
+  setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+</script>
+
+</body>
+</html>
