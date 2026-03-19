@@ -751,12 +751,12 @@ function calculate() {
   let allocated = 0;
 
   if (mode === 'normal') {
-    // 馬連 60%, 3連複 30%, other 10%
+    // === 通常モード（予算 < 5000円）===
+    // 1. 馬連 60%, 2. 3連複 30%, 3. 余り処理
     const budgetUmaren = roundDown100(budget * 0.6);
     const budgetSanrenpuku = roundDown100(budget * 0.3);
-    const budgetOther = roundDown100(budget * 0.1);
 
-    // 馬連: ◎ axis flow to ○▲
+    // 1. 馬連: ◎軸 流し to ○▲
     if (oMaruSanka.length >= 1) {
       const bets = oMaruSanka.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
       const perBet = roundDown100(budgetUmaren / bets.length);
@@ -771,7 +771,7 @@ function calculate() {
       skips.push('馬連：◎以外に○または▲が必要です');
     }
 
-    // 3連複: compare BOX vs ◎1頭軸流し
+    // 2. 3連複: BOX vs フォーメーション自動選択（○▲のみ）
     if (oMaruSanka.length >= 2) {
       const sanrenpukuResult = buildSanrenpuku(h, oMaruSanka, horses, budgetSanrenpuku);
       if (sanrenpukuResult) {
@@ -784,27 +784,16 @@ function calculate() {
       skips.push('3連複：◎＋○▲で計3頭以上が必要です');
     }
 
-    // Other: 複勝 on ◎
-    if (budgetOther >= 100) {
-      const fukusho = roundDown100(budgetOther);
-      if (fukusho >= 100) {
-        results.push({ type: '複勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount: fukusho }], total: fukusho });
-        allocated += fukusho;
-      }
-    }
-
   } else {
-    // Full mode
-    // 3連単 50%
+    // === 充足モード（予算 >= 5000円）===
+    // 1. 3連単 50%
     const budgetSanrentan = roundDown100(budget * 0.5);
-    // 馬連+馬単+ワイド 30% (each 10%)
-    const budgetUmaren = roundDown100(budget * 0.1);
-    const budgetUmatan = roundDown100(budget * 0.1);
-    const budgetWide = roundDown100(budget * 0.1);
-    // 3連複 20%
+    // 2. 馬連 OR 馬単 30%
+    const budgetNiren = roundDown100(budget * 0.3);
+    // 3. 3連複 20%
     const budgetSanrenpuku = roundDown100(budget * 0.2);
 
-    // === 3連単 ===
+    // === 1. 3連単 ===
     if (oMaruSanka.length >= 2) {
       const allPool = [h, ...allOthers]; // ◎○▲△
 
@@ -872,50 +861,36 @@ function calculate() {
       }
     }
 
-    // 馬連
+    // === 2. 馬連 OR 馬単（どちらか一方のみ）===
     if (oMaruSanka.length >= 1) {
-      const bets = oMaruSanka.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
-      const perBet = roundDown100(budgetUmaren / bets.length);
-      if (perBet >= 100) {
-        const total = perBet * bets.length;
-        results.push({ type: '馬連', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
-        allocated += total;
+      if (oMaruSanka.length >= 3) {
+        // ○▲が3頭以上 → 馬単（◎1着固定 流し to ○▲）
+        const bets = oMaruSanka.map(t => ({ target: `${h.num}→${t.num}`, label: `${horseLabel(h)} → ${horseLabel(t)}` }));
+        const perBet = roundDown100(budgetNiren / bets.length);
+        if (perBet >= 100) {
+          const total = perBet * bets.length;
+          results.push({ type: '馬単', method: '◎1着固定 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+          allocated += total;
+        } else {
+          skips.push('馬単：予算不足のためスキップ');
+        }
       } else {
-        skips.push('馬連：予算不足のためスキップ');
+        // ○▲が1〜2頭 → 馬連（◎軸 流し to ○▲）
+        const bets = oMaruSanka.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
+        const perBet = roundDown100(budgetNiren / bets.length);
+        if (perBet >= 100) {
+          const total = perBet * bets.length;
+          results.push({ type: '馬連', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
+          allocated += total;
+        } else {
+          skips.push('馬連：予算不足のためスキップ');
+        }
       }
     } else {
-      skips.push('馬連：◎以外に○または▲が必要です');
+      skips.push('馬連/馬単：◎以外に○または▲が必要です');
     }
 
-    // 馬単: ◎1着固定 flow
-    if (oMaruSanka.length >= 1) {
-      const bets = oMaruSanka.map(t => ({ target: `${h.num}→${t.num}`, label: `${horseLabel(h)} → ${horseLabel(t)}` }));
-      const perBet = roundDown100(budgetUmatan / bets.length);
-      if (perBet >= 100) {
-        const total = perBet * bets.length;
-        results.push({ type: '馬単', method: '◎1着固定 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
-        allocated += total;
-      } else {
-        skips.push('馬単：予算不足のためスキップ');
-      }
-    } else {
-      skips.push('馬単：◎以外に○または▲が必要です');
-    }
-
-    // ワイド: ◎ axis flow — include △
-    if (allOthers.length >= 1) {
-      const bets = allOthers.map(t => ({ target: `${h.num}－${t.num}`, label: `${horseLabel(h)} ＝ ${horseLabel(t)}` }));
-      const perBet = roundDown100(budgetWide / bets.length);
-      if (perBet >= 100) {
-        const total = perBet * bets.length;
-        results.push({ type: 'ワイド', method: '◎軸 流し', bets: bets.map(b => ({ ...b, amount: perBet })), total });
-        allocated += total;
-      } else {
-        skips.push('ワイド：予算不足のためスキップ');
-      }
-    }
-
-    // 3連複: compare BOX vs ◎1頭軸流し — include △
+    // === 3. 3連複: BOX vs フォーメーション自動選択（○▲△含む）===
     if (allOthers.length >= 2) {
       const sanrenpukuResult = buildSanrenpuku(h, allOthers, horses, budgetSanrenpuku);
       if (sanrenpukuResult) {
@@ -929,65 +904,74 @@ function calculate() {
     }
   }
 
-  // === Remainder allocation: try to spend leftover on 馬連 / ワイド before 単勝 ===
+  // === 余り処理（両モード共通）===
   let remaining = budget - allocated;
 
   if (remaining >= 100) {
-    // Build candidate extra bets from ◎↔○, ◎↔▲ that aren't already in results
-    const existingUmaren = new Set();
+    // 既存ワイドの買い目を収集
     const existingWide = new Set();
     for (const r of results) {
-      if (r.type === '馬連') r.bets.forEach(b => existingUmaren.add(b.target));
       if (r.type === 'ワイド') r.bets.forEach(b => existingWide.add(b.target));
     }
 
-    // Candidate pairs: ◎↔○ first, then ◎↔▲ (priority order)
-    const candidatePairs = [...taikou, ...tanana];
-
-    // Try adding 馬連 bets
-    for (const t of candidatePairs) {
-      if (remaining < 100) break;
-      const target = `${h.num}－${t.num}`;
-      if (!existingUmaren.has(target)) {
-        const amount = 100;
-        const existing = results.find(r => r.type === '馬連（追加）');
-        if (existing) {
-          existing.bets.push({ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount });
-          existing.total += amount;
-        } else {
-          results.push({ type: '馬連（追加）', method: '◎軸', bets: [{ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount }], total: amount });
-        }
-        allocated += amount;
-        remaining -= amount;
-      }
-    }
-
-    // Try adding ワイド bets
-    for (const t of candidatePairs) {
+    // 1. ワイド追加：◎↔○▲ のペアを100円ずつ
+    const wideCandidates = [...taikou, ...tanana, ...renka];
+    for (const t of wideCandidates) {
       if (remaining < 100) break;
       const target = `${h.num}－${t.num}`;
       if (!existingWide.has(target)) {
         const amount = 100;
-        const existing = results.find(r => r.type === 'ワイド（追加）');
+        const existing = results.find(r => r.type === 'ワイド' && r.method === '◎軸 余り');
         if (existing) {
           existing.bets.push({ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount });
           existing.total += amount;
         } else {
-          results.push({ type: 'ワイド（追加）', method: '◎軸', bets: [{ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount }], total: amount });
+          results.push({ type: 'ワイド', method: '◎軸 余り', bets: [{ target, label: `${horseLabel(h)} ＝ ${horseLabel(t)}`, amount }], total: amount });
+        }
+        existingWide.add(target);
+        allocated += amount;
+        remaining -= amount;
+      }
+    }
+
+    // 2. 枠連追加：◎の枠番を軸（枠番 = ceil(馬番/2)）
+    if (remaining >= 100) {
+      const wakuH = Math.ceil(h.num / 2);
+      // 相手枠：全印馬の枠番から◎の枠を除いた一意の枠
+      const otherWaku = [...new Set(allOthers.map(x => Math.ceil(x.num / 2)))].filter(w => w !== wakuH);
+      for (const w of otherWaku) {
+        if (remaining < 100) break;
+        const amount = 100;
+        const target = `${wakuH}－${w}`;
+        const label = `${wakuH}枠 ＝ ${w}枠`;
+        const existing = results.find(r => r.type === '枠連');
+        if (existing) {
+          existing.bets.push({ target, label, amount });
+          existing.total += amount;
+        } else {
+          results.push({ type: '枠連', method: '◎枠軸', bets: [{ target, label, amount }], total: amount });
         }
         allocated += amount;
         remaining -= amount;
       }
     }
+
+    // 3. 単勝追加：◎単勝を100円
+    if (remaining >= 100) {
+      const amount = 100;
+      results.push({ type: '単勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount }], total: amount });
+      allocated += amount;
+      remaining -= amount;
+    }
   }
 
-  // Final remainder: 単勝 on ◎ (max 400)
+  // 4. 最終零頭：◎複勝で補填（上限400円）
   remaining = budget - allocated;
   if (remaining >= 100) {
-    const tansho = Math.min(roundDown100(remaining), 400);
-    if (tansho >= 100) {
-      results.push({ type: '単勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount: tansho }], total: tansho });
-      allocated += tansho;
+    const fukusho = Math.min(roundDown100(remaining), 400);
+    if (fukusho >= 100) {
+      results.push({ type: '複勝', method: '◎', bets: [{ target: String(h.num), label: horseLabel(h), amount: fukusho }], total: fukusho });
+      allocated += fukusho;
     }
   }
 
